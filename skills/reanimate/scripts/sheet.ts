@@ -17,7 +17,8 @@ sheet.ts — labelled contact sheets.
   --fps        used for the time labels (default: fps from frames.json next to the frames, else 25)
   --every K    show every K-th frame (default 1)
   --from/--to  frame index range (0-based, inclusive)
-  --offset K   compare: clone frame = ref frame + K (take it from compare.ts report.json alignment)
+  --offset K   compare: clone frame = ref frame + K (default: the offset compare.ts wrote to report.json
+               when --diff is given, else 0)
 
 Writes <out>/sheet-01.png, sheet-02.png … and prints their paths. Read them with the image viewer.
 `;
@@ -64,11 +65,14 @@ if (mode === "filmstrip") {
   const refDir = abs(String(a.ref)), cloneDir = abs(String(a.clone));
   const diffDir = a.diff ? abs(String(a.diff)) : undefined;
   const fps = num(a.fps, fpsOf(refDir, 25));
-  const every = num(a.every, 1), per = num(a["per-sheet"], 8), width = num(a.width, 420), offset = num(a.offset, 0);
+  const every = num(a.every, 1), per = num(a["per-sheet"], 8), width = num(a.width, 420);
   const ref = listFrames(refDir), clone = listFrames(cloneDir);
   const hasDiffs = !!diffDir && listFrames(diffDir).length > 0;
   let report: any = null;
   if (diffDir && existsSync(join(diffDir, "..", "report.json"))) report = readJson(join(diffDir, "..", "report.json"));
+  // compare.ts auto-aligns by default and names each diff after its aligned reference frame, so reuse its
+  // offset unless the caller passes one: a row must show ref i, clone i+offset and diff i together
+  const offset = a.offset === undefined ? num(report?.offset, 0) : num(a.offset, 0);
   const n = Math.min(ref.length, clone.length - Math.max(0, offset));
   const idx: number[] = [];
   const from = num(a.from, Math.max(0, -offset)), to = num(a.to, n - 1);
