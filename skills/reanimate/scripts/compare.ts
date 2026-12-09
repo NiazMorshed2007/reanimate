@@ -158,7 +158,12 @@ const compared = frames.filter((f) => f.mismatch !== null) as { i: number; t: nu
 const sharpMean = blurR ? compared.reduce((s, f) => s + (f.sharpMismatch ?? 0), 0) / Math.max(1, compared.length) : null;
 const mean = compared.reduce((s, f) => s + f.mismatch, 0) / Math.max(1, compared.length);
 const worst = [...compared].sort((x, y) => y.mismatch - x.mismatch).slice(0, 5);
-const refWin = motionWindow(refAct), cloneWin = motionWindow(cloneAct.slice(Math.max(0, offset)));
+const refWin = motionWindow(refAct);
+// clone frame j = ref frame j - offset, so move the clone window back into reference time for both signs;
+// slicing by a positive offset used to drop frames from the curve instead of shifting it
+const cloneWinRaw = motionWindow(cloneAct);
+const shift = (v: number) => (v < 0 ? v : v - offset);
+const cloneWin = { ...cloneWinRaw, first: shift(cloneWinRaw.first), last: shift(cloneWinRaw.last), peak: shift(cloneWinRaw.peak) };
 const timingError = {
   startS: +((cloneWin.first - refWin.first) / fps).toFixed(3),
   endS: +((cloneWin.last - refWin.last) / fps).toFixed(3),
