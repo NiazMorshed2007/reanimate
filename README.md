@@ -40,9 +40,11 @@ The [skills CLI](https://skills.sh) asks which agents to set up; add `-a claude-
 
 Needs [Bun](https://bun.sh) 1.1 or later, on macOS or Linux (Windows is untested). The first run installs a static ffmpeg into the skill's folder and Playwright's Chromium into Playwright's usual cache, about 250 MB together. No API keys. Other agents that read `SKILL.md` can install it too, but it has only been tested with Claude Code.
 
-### As a Claude Code plugin
+### As a plugin
 
-Use this instead of the skills CLI, not with it. In Claude Code, run:
+Use this instead of the skills CLI, not with it.
+
+**Claude Code.** In a session, run:
 
 ```text
 /plugin marketplace add NiazMorshed2007/reanimate
@@ -57,6 +59,24 @@ claude plugin marketplace remove reanimate
 ```
 
 Start a new session after an update. The first run then sets up ffmpeg and Playwright again, because each version has its own folder in `~/.claude/plugins/cache/reanimate/`. Claude Code keeps an old version there for at least two weeks after an update. Removing the plugin leaves its files there too; delete that folder yourself to free the space.
+
+**Codex.** In a terminal, run:
+
+```sh
+codex plugin marketplace add NiazMorshed2007/reanimate
+codex plugin add reanimate@reanimate
+```
+
+Start a new session; the skill is listed as `reanimate:reanimate`. On Linux, setup and captures can't run inside Codex's default sandbox, so allow those commands to run outside it. A full clone has not been tested in Codex yet. To update the plugin, run the first command; to remove it, the other two:
+
+```sh
+codex plugin marketplace upgrade reanimate
+
+codex plugin remove reanimate@reanimate
+codex plugin marketplace remove reanimate
+```
+
+An update replaces the plugin's folder, so the next run sets up ffmpeg and Playwright again.
 
 ## How it works
 
