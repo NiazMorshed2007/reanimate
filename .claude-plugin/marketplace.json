@@ -1,0 +1,21 @@
+{
+  "name": "reanimate",
+  "description": "Clone animations from a website, video, gif or Lottie file, and check the copy frame by frame.",
+  "owner": {
+    "name": "Niaz Morshed"
+  },
+  "plugins": [
+    {
+      "name": "reanimate",
+      "source": "./skills",
+      "skills": ["./reanimate"],
+      "description": "Clone an animation, section or widget from a live site, a screen recording, an mp4, a gif or a Lottie file into your own code, then compare the copy with the original frame by frame.",
+      "author": {
+        "name": "Niaz Morshed"
+      },
+      "homepage": "https://reanimate.niazmorshed.dev",
+      "repository": "https://github.com/NiazMorshed2007/reanimate",
+      "license": "MIT"
+    }
+  ]
+}
