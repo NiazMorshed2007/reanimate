@@ -9,6 +9,8 @@ import { join } from "node:path";
 import { abs, ensureDir, num, parseArgs, readJson, usage, writeJson } from "./lib.ts";
 
 const slug = (s: string) => s.replace(/\(([^)]*)\)/g, "$1").replace(/[^\w-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 48);
+// Ids in the trace come from the captured page. As part of a file name they must not name another folder.
+const fileName = (id: unknown) => String(id).replace(/[^\w.-]+/g, "_");
 const suffix = (n: number, k: number) => (n === 1 ? "" : n <= 4 ? "." + "xyzw"[k] : `[${k}]`);
 const r4 = (v: number) => +v.toPrecision(5);
 
@@ -67,7 +69,7 @@ export function writeGlArtifacts(out: string, d: any, t0: number, rate: number) 
   // shaders
   const shaderDir = ensureDir(join(dir, "shaders"));
   for (const p of d.programs) {
-    const base = progKey.get(p.id)!.replace(":", "-");
+    const base = fileName(progKey.get(p.id)!.replace(":", "-"));
     p.files = {};
     if (p.vs) { writeFileSync(join(shaderDir, base + ".vert"), p.vs); p.files.vs = `gl/shaders/${base}.vert`; }
     if (p.fs) { writeFileSync(join(shaderDir, base + ".frag"), p.fs); p.files.fs = `gl/shaders/${base}.frag`; }
@@ -75,14 +77,14 @@ export function writeGlArtifacts(out: string, d: any, t0: number, rate: number) 
   }
   for (const m of d.gpu?.modules ?? []) {
     if (!m.code) continue;
-    const f = `${m.id}${m.label ? "-" + slug(m.label) : ""}.wgsl`;
+    const f = `${fileName(m.id)}${m.label ? "-" + slug(m.label) : ""}.wgsl`;
     writeFileSync(join(shaderDir, f), m.code);
     m.file = `gl/shaders/${f}`;
     delete m.code;
   }
   // buffer dumps and canvas textures
   for (const [id, dump] of Object.entries<any>(d.dumps ?? {})) {
-    const f = `${id}.${dump.type.replace(/Array$/, "")}.bin`;
+    const f = fileName(`${id}.${dump.type.replace(/Array$/, "")}.bin`);
     writeFileSync(join(ensureDir(join(dir, "buffers")), f), Buffer.from(dump.base64, "base64"));
     const b = d.buffers.find((x: any) => x.id === id);
     if (b) b.file = `gl/buffers/${f}`;
@@ -91,13 +93,18 @@ export function writeGlArtifacts(out: string, d: any, t0: number, rate: number) 
   for (const tx of d.textures) {
     const url: string | undefined = tx.src?.dataUrl;
     if (!url) continue;
-    writeFileSync(join(ensureDir(join(dir, "textures")), `${tx.id}.png`), Buffer.from(url.split(",")[1], "base64"));
-    tx.src.file = `gl/textures/${tx.id}.png`;
+    const f = fileName(`${tx.id}.png`);
+    writeFileSync(join(ensureDir(join(dir, "textures")), f), Buffer.from(url.split(",")[1], "base64"));
+    tx.src.file = `gl/textures/${f}`;
     delete tx.src.dataUrl;
   }
   // three.js scenes in three's own JSON format (ObjectLoader.parse() loads them back)
   if (d.three) for (const s of d.three.scenes) {
-    if (s._json) { writeFileSync(join(ensureDir(join(out, "three")), `scene-${s.index}.json`), s._json); s.file = `three/scene-${s.index}.json`; delete s._json; }
+    if (!s._json) continue;
+    const f = fileName(`scene-${s.index}.json`);
+    writeFileSync(join(ensureDir(join(out, "three")), f), s._json);
+    s.file = `three/${f}`;
+    delete s._json;
   }
 
   // ---------- channels ----------
@@ -209,7 +216,7 @@ export function writeGlArtifacts(out: string, d: any, t0: number, rate: number) 
   // canvas 2D call logs from sampled frames
   const logs: Record<string, string[]> = {};
   for (const f of frames) for (const [cid, v] of Object.entries<any>(f.c2 ?? {})) if (v.log) (logs[cid] = logs[cid] ?? []).push(`--- frame t=${t(f.t)}ms (${v.n} calls)`, ...v.log);
-  for (const [cid, lines] of Object.entries(logs)) writeFileSync(join(dir, `canvas2d-${cid}.txt`), lines.join("\n") + "\n");
+  for (const [cid, lines] of Object.entries(logs)) writeFileSync(join(dir, fileName(`canvas2d-${cid}.txt`)), lines.join("\n") + "\n");
 
   // ---------- gl.json ----------
   const animatedBy = new Map<string, string[]>();
@@ -225,7 +232,7 @@ export function writeGlArtifacts(out: string, d: any, t0: number, rate: number) 
     contexts: d.contexts, three: d.three, engines: d.engines && Object.keys(d.engines).length ? d.engines : undefined, workers: d.workers, frames: frames.length, drawCallsPerFrame: avgDraws, passes,
     programs: d.programs, textures: d.textures, buffers: d.buffers, framebuffers: d.framebuffers,
     webgpu: d.gpu && (d.gpu.modules.length || d.gpu.pipelines.length) ? d.gpu : undefined,
-    canvas2d: Object.keys(logs).length ? Object.keys(logs).map((c) => `gl/canvas2d-${c}.txt`) : undefined,
+    canvas2d: Object.keys(logs).length ? Object.keys(logs).map((c) => "gl/" + fileName(`canvas2d-${c}.txt`)) : undefined,
     constants, errors: d.errors?.length ? d.errors : undefined,
   };
   writeJson(join(dir, "gl.json"), glJson);
